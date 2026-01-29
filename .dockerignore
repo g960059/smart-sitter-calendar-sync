@@ -1,0 +1,16 @@
+.git
+.gitignore
+.env
+.env.local
+.env.*.local
+credentials/
+logs/
+node_modules/
+dist/
+docs/
+tests/
+playwright-report/
+test-results/
+screenshots/
+.DS_Store
+Thumbs.db

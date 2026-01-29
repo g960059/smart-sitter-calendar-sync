@@ -36,16 +36,20 @@ function loadServiceAccountKey(value: string): string | Record<string, unknown> 
   throw new Error(`Service account key file not found: ${filePath}`);
 }
 
+function normalizeEnvValue(value: string): string {
+  return value.trim();
+}
+
 function getEnvOrThrow(key: string): string {
   const value = process.env[key];
   if (!value) {
     throw new Error(`Missing required environment variable: ${key}`);
   }
-  return value;
+  return normalizeEnvValue(value);
 }
 
 function getEnvOrDefault(key: string, defaultValue: string): string {
-  return process.env[key] || defaultValue;
+  return normalizeEnvValue(process.env[key] || defaultValue);
 }
 
 export function loadConfig(): Config {

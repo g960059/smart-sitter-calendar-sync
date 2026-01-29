@@ -34,9 +34,17 @@ export class Scraper {
   async initialize(): Promise<void> {
     log.info({ headless: this.options.headless }, 'Initializing browser');
 
-    this.browser = await chromium.launch({
-      headless: this.options.headless,
-    });
+    const launchArgs = ['--no-sandbox', '--disable-dev-shm-usage'];
+
+    try {
+      this.browser = await chromium.launch({
+        headless: this.options.headless,
+        args: launchArgs,
+      });
+    } catch (error) {
+      log.error({ err: error, launchArgs }, 'Failed to launch browser');
+      throw error;
+    }
 
     this.context = await this.browser.newContext({
       locale: 'ja-JP',

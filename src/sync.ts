@@ -94,7 +94,7 @@ export async function runSync(options: SyncOptions): Promise<SyncResult> {
     return result;
 
   } catch (error) {
-    log.error({ error, step: currentStep }, 'Sync failed');
+    log.error({ err: error, step: currentStep }, 'Sync failed');
 
     const logsDir = await ensureLogsDir();
     const timestamp = getTimestamp();
