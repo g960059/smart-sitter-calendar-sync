@@ -3,21 +3,26 @@ import { createChildLogger } from '../utils/logger.js';
 
 const log = createChildLogger('scraper:auth');
 
-const LOGIN_URL = 'https://smartsitter.jp/login';
+const LOGIN_URL = 'https://smartsitter.jp/users/sign_in';
 const ISSUES_URL = 'https://smartsitter.jp/parent/issues';
 
 export async function login(page: Page, email: string, password: string): Promise<void> {
   log.info('Navigating to login page');
   await page.goto(LOGIN_URL, { waitUntil: 'networkidle' });
 
+  log.info('Waiting for login form');
+  await page.waitForSelector('#user_email', { state: 'visible', timeout: 10000 });
+  await page.waitForSelector('#user_password', { state: 'visible', timeout: 10000 });
+
   log.info('Filling login form');
-  await page.fill('input[name="email"]', email);
-  await page.fill('input[name="password"]', password);
+  await page.fill('#user_email', email);
+  await page.fill('#user_password', password);
 
   log.info('Submitting login form');
-  await page.click('button[type="submit"]');
+  await page.click('button.login-form-submit');
 
-  await page.waitForURL((url) => !url.pathname.includes('/login'), {
+  log.info('Waiting for navigation after login');
+  await page.waitForURL((url) => !url.pathname.includes('/sign_in') && !url.pathname.includes('/login'), {
     timeout: 30000,
   });
 
@@ -29,7 +34,7 @@ export async function navigateToIssues(page: Page): Promise<void> {
   await page.goto(ISSUES_URL, { waitUntil: 'networkidle' });
 
   const currentUrl = page.url();
-  if (currentUrl.includes('/login')) {
+  if (currentUrl.includes('/login') || currentUrl.includes('/sign_in')) {
     throw new Error('Session expired or login required');
   }
 
@@ -38,5 +43,5 @@ export async function navigateToIssues(page: Page): Promise<void> {
 
 export async function isLoggedIn(page: Page): Promise<boolean> {
   const currentUrl = page.url();
-  return !currentUrl.includes('/login');
+  return !currentUrl.includes('/login') && !currentUrl.includes('/sign_in');
 }

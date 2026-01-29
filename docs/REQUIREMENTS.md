@@ -44,7 +44,7 @@
 |------|-----|
 | 同期頻度 | **週2回**（将来的に頻度変更も可能） |
 | 成功通知 | 不要 |
-| 失敗通知 | **メール** |
+| 失敗通知 | **Slack** |
 | 実行環境（初期） | ローカルPC |
 | 実行環境（最終） | Cloud Run（定期実行） |
 
@@ -124,9 +124,10 @@
 - スクレイプ結果に存在しない管理対象イベントは delete
 - 手動編集は不許可のため、管理対象イベントは仕様に従って上書き
 
-### 2.4 Notification（メール）
+### 2.4 Notification（Slack）
 
-- 失敗時のみメール送信（成功通知なし）
+- 失敗時のみ Slack 通知（成功通知なし）
+- Incoming Webhook を使用
 - エラー分類: scrape / parse / gcal / auth など
 
 ### 2.5 Scheduler
@@ -151,7 +152,7 @@
 
 - 10件中3件パース失敗 → 成功7件は正常同期
 - 失敗3件は詳細をログに記録
-- 通知メールに失敗件数と詳細を含める
+- Slack通知に失敗件数と詳細を含める
 
 ### 2.7 HTML構造変更検知
 
@@ -277,7 +278,8 @@ poppins_url=https://smartsitter.jp/parent/issues/<id>
 SMARTSITTER_EMAIL=
 SMARTSITTER_PASSWORD=
 GOOGLE_CALENDAR_ID=
-NOTIFICATION_EMAIL=
+GOOGLE_SERVICE_ACCOUNT_KEY=
+SLACK_WEBHOOK_URL=
 ```
 
 #### Cloud Run環境
@@ -322,21 +324,22 @@ Secrets:
 
 ---
 
-## 8. 失敗時メール通知
+## 8. 失敗時Slack通知
 
 ### 送信条件
 
 - 同期処理が失敗した場合のみ
 
-### 送信先
+### 設定
 
-- 環境変数 `NOTIFICATION_EMAIL` で指定
+- 環境変数 `SLACK_WEBHOOK_URL` で Incoming Webhook URL を指定
+- Slack App の Incoming Webhooks 機能で取得
 
-### メール内容
+### 通知内容
 
 | 項目 | 内容 |
 |------|------|
-| 件名 | `[Poppins→GCal Sync] FAILED` |
+| ヘッダー | 🚨 Poppins→GCal 同期失敗 |
 | 失敗ステップ | scrape / parse / gcal / auth |
 | 直前URL | 最後にアクセスしたページURL |
 | エラー要約 | エラーメッセージ |
@@ -463,7 +466,7 @@ npm run sync -- --force
 - **確定済はタイトルにstatusを付けず、確定済以外のみ `(status)` を付与**
 - **消えた予定はGCalから削除**
 - **手動編集は禁止（同期が上書き）**
-- **週2回実行、失敗時のみメール通知**
+- **週2回実行、失敗時のみSlack通知**
 - **初期ローカル運用 → 最終Cloud Runへ移行**
 - **リトライ: ネットワーク3回 / GCal API 5回、認証エラーは即通知**
 - **HTML構造変更検知: 0件時・前回比50%以下で警告**

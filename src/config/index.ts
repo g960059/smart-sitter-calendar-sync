@@ -14,14 +14,8 @@ const configSchema = z.object({
     calendarId: z.string().min(1),
     serviceAccountKey: z.union([z.string(), z.record(z.unknown())]),
   }),
-  notification: z.object({
-    email: z.string().email(),
-    smtp: z.object({
-      host: z.string().min(1),
-      port: z.number().int().positive(),
-      user: z.string().min(1),
-      pass: z.string().min(1),
-    }),
+  slack: z.object({
+    webhookUrl: z.string().url(),
   }),
   headless: z.boolean().default(true),
   logLevel: z.enum(['trace', 'debug', 'info', 'warn', 'error', 'fatal']).default('info'),
@@ -64,14 +58,8 @@ export function loadConfig(): Config {
       calendarId: getEnvOrThrow('GOOGLE_CALENDAR_ID'),
       serviceAccountKey: loadServiceAccountKey(getEnvOrThrow('GOOGLE_SERVICE_ACCOUNT_KEY')),
     },
-    notification: {
-      email: getEnvOrThrow('NOTIFICATION_EMAIL'),
-      smtp: {
-        host: getEnvOrThrow('SMTP_HOST'),
-        port: parseInt(getEnvOrDefault('SMTP_PORT', '587'), 10),
-        user: getEnvOrThrow('SMTP_USER'),
-        pass: getEnvOrThrow('SMTP_PASS'),
-      },
+    slack: {
+      webhookUrl: getEnvOrThrow('SLACK_WEBHOOK_URL'),
     },
     headless: getEnvOrDefault('HEADLESS', 'true') === 'true',
     logLevel: getEnvOrDefault('LOG_LEVEL', 'info'),

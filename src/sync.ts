@@ -29,8 +29,7 @@ export async function runSync(options: SyncOptions): Promise<SyncResult> {
   let lastUrl = '';
 
   const notification = new NotificationService({
-    to: config.notification.email,
-    smtp: config.notification.smtp,
+    webhookUrl: config.slack.webhookUrl,
   });
 
   try {

@@ -31,3 +31,9 @@ screenshots/
 
 # Coverage
 coverage/
+
+# Credentials / Secrets
+credentials/
+*.json.key
+*-service-account*.json
+*-credentials*.json
