@@ -64,6 +64,10 @@ export interface ExistingCalendarEvent {
   description: string;
   start: Date;
   end: Date;
+  startDateTime?: string;
+  endDateTime?: string;
+  startTimeZone?: string;
+  endTimeZone?: string;
 }
 
 export interface ScrapeResult {

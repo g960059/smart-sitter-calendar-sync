@@ -1,4 +1,6 @@
 import type { NormalizedEvent, ExistingCalendarEvent, DiffResult } from '../types/index.js';
+import { formatInTimeZone } from 'date-fns-tz';
+import { TIMEZONE } from '../types/index.js';
 import { generateSummary } from '../normalizer/index.js';
 import { createChildLogger } from '../utils/logger.js';
 
@@ -11,16 +13,33 @@ function buildDescription(issueId: string): string {
   ].join('\n');
 }
 
+function toCalendarDateTime(date: Date): string {
+  return formatInTimeZone(date, TIMEZONE, "yyyy-MM-dd'T'HH:mm:ssXXX");
+}
+
 function isSameEvent(event: NormalizedEvent, existing: ExistingCalendarEvent): boolean {
   const expectedSummary = generateSummary(event.sitterName, event.status);
   const expectedDescription = buildDescription(event.issueId);
+  const expectedStartDateTime = toCalendarDateTime(event.start);
+  const expectedEndDateTime = toCalendarDateTime(event.end);
 
   const summaryMatch = existing.summary === expectedSummary;
   const descriptionMatch = existing.description === expectedDescription;
   const startMatch = existing.start.getTime() === event.start.getTime();
   const endMatch = existing.end.getTime() === event.end.getTime();
+  const startDateTimeMatch = existing.startDateTime ? existing.startDateTime === expectedStartDateTime : true;
+  const endDateTimeMatch = existing.endDateTime ? existing.endDateTime === expectedEndDateTime : true;
+  const startTimeZoneMatch = existing.startTimeZone ? existing.startTimeZone === TIMEZONE : true;
+  const endTimeZoneMatch = existing.endTimeZone ? existing.endTimeZone === TIMEZONE : true;
 
-  return summaryMatch && descriptionMatch && startMatch && endMatch;
+  return summaryMatch
+    && descriptionMatch
+    && startMatch
+    && endMatch
+    && startDateTimeMatch
+    && endDateTimeMatch
+    && startTimeZoneMatch
+    && endTimeZoneMatch;
 }
 
 export function calculateDiff(

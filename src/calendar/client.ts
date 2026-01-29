@@ -1,4 +1,5 @@
 import { google, type calendar_v3 } from 'googleapis';
+import { formatInTimeZone } from 'date-fns-tz';
 import type { ExistingCalendarEvent } from '../types/index.js';
 import { POPPINS_MARKER, TIMEZONE } from '../types/index.js';
 import { createChildLogger } from '../utils/logger.js';
@@ -60,6 +61,10 @@ export class GoogleCalendarClient {
             description: item.description || '',
             start: new Date(item.start?.dateTime || item.start?.date || ''),
             end: new Date(item.end?.dateTime || item.end?.date || ''),
+            startDateTime: item.start?.dateTime || undefined,
+            endDateTime: item.end?.dateTime || undefined,
+            startTimeZone: item.start?.timeZone || undefined,
+            endTimeZone: item.end?.timeZone || undefined,
           });
         }
       }
@@ -75,6 +80,10 @@ export class GoogleCalendarClient {
     const regex = new RegExp(`${POPPINS_MARKER.ISSUE_ID_KEY}=(\\d+)`);
     const match = description.match(regex);
     return match ? match[1] : null;
+  }
+
+  private toCalendarDateTime(date: Date): string {
+    return formatInTimeZone(date, TIMEZONE, "yyyy-MM-dd'T'HH:mm:ssXXX");
   }
 
   buildDescription(issueId: string): string {
@@ -97,11 +106,11 @@ export class GoogleCalendarClient {
           summary,
           description,
           start: {
-            dateTime: start.toISOString(),
+            dateTime: this.toCalendarDateTime(start),
             timeZone: TIMEZONE,
           },
           end: {
-            dateTime: end.toISOString(),
+            dateTime: this.toCalendarDateTime(end),
             timeZone: TIMEZONE,
           },
         },
@@ -137,11 +146,11 @@ export class GoogleCalendarClient {
           summary,
           description,
           start: {
-            dateTime: start.toISOString(),
+            dateTime: this.toCalendarDateTime(start),
             timeZone: TIMEZONE,
           },
           end: {
-            dateTime: end.toISOString(),
+            dateTime: this.toCalendarDateTime(end),
             timeZone: TIMEZONE,
           },
         },

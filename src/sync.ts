@@ -74,6 +74,7 @@ export async function runSync(options: SyncOptions): Promise<SyncResult> {
       calendarId: config.google.calendarId,
       serviceAccountKey: config.google.serviceAccountKey,
       dryRun: options.dryRun,
+      force: options.force,
     });
 
     const syncResult = await calendarSync.sync(normalizeResult.events);

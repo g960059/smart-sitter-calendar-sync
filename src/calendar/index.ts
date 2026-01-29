@@ -3,6 +3,8 @@ import { createChildLogger } from '../utils/logger.js';
 import { GoogleCalendarClient } from './client.js';
 import { calculateDiff } from './diff.js';
 import { generateSummary } from '../normalizer/index.js';
+import { formatInTimeZone } from 'date-fns-tz';
+import { TIMEZONE } from '../types/index.js';
 
 const log = createChildLogger('calendar');
 
@@ -17,15 +19,18 @@ export interface CalendarSyncOptions {
   calendarId: string;
   serviceAccountKey: string | Record<string, unknown>;
   dryRun?: boolean;
+  force?: boolean;
 }
 
 export class CalendarSync {
   private client: GoogleCalendarClient;
   private dryRun: boolean;
+  private force: boolean;
 
   constructor(options: CalendarSyncOptions) {
     this.client = new GoogleCalendarClient(options.calendarId, options.serviceAccountKey);
     this.dryRun = options.dryRun ?? false;
+    this.force = options.force ?? false;
   }
 
   async sync(events: NormalizedEvent[]): Promise<SyncResult> {
@@ -38,7 +43,24 @@ export class CalendarSync {
     log.info({ eventCount: events.length, dryRun: this.dryRun }, 'Starting calendar sync');
 
     const existingEvents = await this.client.getExistingEvents();
-    const diff = calculateDiff(events, existingEvents);
+    let diff = calculateDiff(events, existingEvents);
+
+    if (this.force && diff.toSkip.length > 0) {
+      const existingByIssueId = new Map(existingEvents.map((event) => [event.issueId, event]));
+      const forcedUpdates = diff.toSkip
+        .map((event) => {
+          const existing = existingByIssueId.get(event.issueId);
+          return existing ? { event, gcalEventId: existing.gcalEventId } : null;
+        })
+        .filter((item): item is { event: NormalizedEvent; gcalEventId: string } => item !== null);
+
+      diff = {
+        ...diff,
+        toUpdate: [...diff.toUpdate, ...forcedUpdates],
+        toSkip: [],
+      };
+      log.info({ forcedUpdates: forcedUpdates.length }, 'Force sync enabled');
+    }
 
     if (this.dryRun) {
       this.logDryRunSummary(diff);
@@ -146,9 +168,9 @@ export class CalendarSync {
 
     for (const event of diff.toCreate) {
       const summary = generateSummary(event.sitterName, event.status);
-      const dateStr = event.start.toISOString().split('T')[0];
-      const startTime = event.start.toTimeString().slice(0, 5);
-      const endTime = event.end.toTimeString().slice(0, 5);
+      const dateStr = formatInTimeZone(event.start, TIMEZONE, 'yyyy-MM-dd');
+      const startTime = formatInTimeZone(event.start, TIMEZONE, 'HH:mm');
+      const endTime = formatInTimeZone(event.end, TIMEZONE, 'HH:mm');
       console.log(`  [CREATE] issue_id=${event.issueId} ${summary} ${dateStr} ${startTime}-${endTime}`);
     }
 

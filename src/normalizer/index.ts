@@ -1,6 +1,6 @@
 import type { RawIssue, NormalizedEvent, IssueStatus, SyncError } from '../types/index.js';
 import { ISSUE_STATUSES } from '../types/index.js';
-import { createTokyoDate, isWithinSyncWindow } from '../utils/date.js';
+import { createTokyoDate, isWithinSyncWindow, toTokyoTime } from '../utils/date.js';
 import { createChildLogger } from '../utils/logger.js';
 
 const log = createChildLogger('normalizer');
@@ -83,9 +83,10 @@ export function normalizeIssue(raw: RawIssue): NormalizedEvent | SyncError {
     };
   }
 
-  const year = parsedDate.getFullYear();
-  const month = parsedDate.getMonth() + 1;
-  const day = parsedDate.getDate();
+  const tokyoDate = toTokyoTime(parsedDate);
+  const year = tokyoDate.getFullYear();
+  const month = tokyoDate.getMonth() + 1;
+  const day = tokyoDate.getDate();
 
   const start = createTokyoDate(year, month, day, timeRange.startHour, timeRange.startMinute);
   const end = createTokyoDate(year, month, day, timeRange.endHour, timeRange.endMinute);
