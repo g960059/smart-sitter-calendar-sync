@@ -5,7 +5,7 @@ import { getSyncWindow } from '../utils/date.js';
 
 const log = createChildLogger('scraper:pagination');
 
-const NEXT_PAGE_SELECTOR = '.SS-pagination a[rel="next"]';
+const NEXT_PAGE_SELECTOR = '.SS-pagination__next a[rel="next"]';
 const MAX_PAGES = 20;
 const CONSECUTIVE_OUT_OF_WINDOW_THRESHOLD = 2;
 
@@ -22,8 +22,8 @@ export async function hasNextPage(page: Page): Promise<boolean> {
 
 export async function goToNextPage(page: Page): Promise<void> {
   const nextLink = page.locator(NEXT_PAGE_SELECTOR);
-  await nextLink.click();
-  await page.waitForLoadState('networkidle');
+  await nextLink.first().click();
+  await page.waitForLoadState('domcontentloaded');
 }
 
 export function shouldContinuePagination(
